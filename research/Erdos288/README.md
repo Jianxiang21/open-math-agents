@@ -1,5 +1,11 @@
 # Two harmonic intervals with an integer total
 
+**Lean theorem.** For disjoint positive intervals [a,b] and [c,d] in this
+order, an integer sum of their reciprocal sums forces **d−c < b−a**.
+The full proof is `HarmonicIntervals.earlier_strictly_longer` in
+`Separation.lean`. Its axiom audit lists propext, Classical.choice and
+Quot.sound. The proof is independent of the C++ search.
+
 Write H(a,b) for 1/a + … + 1/b with positive integer endpoints. For
 a ≤ b < c ≤ d and H(a,b)+H(c,d) an integer, suppose the earlier interval
 has at most as many terms as the later one. Then the later interval
@@ -41,6 +47,16 @@ solution has a multiple of eight in each interval, and give an explicit
 condition under which the harmonic sum uniquely recovers its starting
 point by rounding. The exact file `ShortLower.lean` proves the large-length
 cutoff by combining a prime-matching argument with two binomial coefficients.
+
+The finite part of the strict-length theorem uses binomial prime-factor
+bounds for lengths 32 through 4,096, explicit large-prime witnesses for lengths
+9 through 31, and the exact small-interval classification through length 8.
+`TrialProducts.lean` verifies trial division up to the integer square root.
+`Growth.lean` proves the additional restriction
+(exp(n)−1)(a−1) ≤ u+v for lengths u,v and total n. In particular,
+13a ≤ 7b+9 for a ≥ 2 in the strictly longer earlier case.
+`UpperTwo.lean` gives a numerator-and-denominator test for a two-term later
+interval starting at c. The earlier sum has denominator c(c+1).
 
 The matching and valuation components are adapted from
 [@MBimrose's R5](https://github.com/lefttosolve2/open-math-agents/pull/133603),
