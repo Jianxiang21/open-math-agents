@@ -5,8 +5,8 @@ from flint import fmpz
 
 def verify(path):
     numbers = [int(line) for line in path.read_text().splitlines()]
-    if len(numbers) != 10_000 or numbers != sorted(set(numbers)):
-        raise ValueError("The data must contain 10,000 distinct primes in ascending order.")
+    if len(numbers) != 26_918 or numbers != sorted(set(numbers)):
+        raise ValueError("The data must contain 26,918 distinct primes in ascending order.")
     if numbers[0] <= 57_788_780_406_631:
         raise ValueError("A value falls within the published OEIS table's range.")
 
