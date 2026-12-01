@@ -58,7 +58,7 @@ the checked harmonic-mean bounds, filters modulo two primes, and passes the
 survivors to the exact fraction verifier. Two independent bracketing rules
 agreed on all three candidates. The wider rule checked 7,914,888,745 later
 candidates; the ceiling formula checked 779,871,809. Both found 93,117,293
-eligible combinations of earlier interval and integer total. An extended run for later lengths 1 or 2 produced the same three pairs through an earlier right endpoint of 50,000,000.
+eligible combinations of earlier interval and integer total. An extended run for later lengths 1 or 2 produced the same three pairs through an earlier right endpoint of 50,000,000. A run for later lengths through 64 and earlier endpoints through 1,000,000 also produced the same three pairs. The latter examined 37,259,460 eligible lower combinations and 1,237,727,738 later candidates.
 
 ## Recovering endpoint information from the reduced denominator
 
@@ -91,7 +91,7 @@ These special cases are proved in `UpperTwo.lean` and `UpperThree.lean`.
 For length four, the cancellation factor is 18 when c is 3 modulo 9,
 6 when c is 0 or 6 modulo 9, and 2 otherwise. Length five has an
 explicit 36-entry table. Both formulas hold for every positive start,
-as proved in `ShortPeriods.lean`.
+as proved in `ShortPeriods.lean`. The least periods are exactly 9 and 36, respectively, as verified in `LeastPeriods.lean`.
 
 ## Reproduce the Lean results
 
