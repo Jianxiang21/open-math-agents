@@ -38,6 +38,61 @@ verifier applies one independent modulus, then adds exact fractions for
 the survivors. At length 4,096 the program examined 18,633,905 eligible
 first intervals and wrote 6,345 candidate lines.
 
+## Long earlier intervals
+
+A second exact search covers every separated pair whose earlier right endpoint
+is at most 10,000,000 and whose later length is at most 16. The later endpoints
+have no fixed cutoff. The only solutions have later length one, with earlier
+intervals [1,3], [2,3] and [3,6] and respective later starts 6, 6 and 20.
+
+```sh
+c++ -O3 -std=c++17 search_earlier_endpoint.cpp -o search_earlier_endpoint
+./search_earlier_endpoint 10000000 16 > candidates.txt
+python3 verify_candidates.py candidates.txt
+```
+
+A valid earlier sum lies within v/(b+1) below an integer, for later length v
+and earlier endpoint b. Fixed-point enclosures at scale 2^110 identify every
+eligible earlier interval. The program brackets the later starting point with
+the checked harmonic-mean bounds, filters modulo two primes, and passes the
+survivors to the exact fraction verifier. Two independent bracketing rules
+agreed on all three candidates. The wider rule checked 7,914,888,745 later
+candidates; the ceiling formula checked 779,871,809. Both found 93,117,293
+eligible combinations of earlier interval and integer total. An extended run for later lengths 1 or 2 produced the same three pairs through an earlier right endpoint of 50,000,000.
+
+## Recovering endpoint information from the reduced denominator
+
+For a block starting at c of length K+1, let D denote the reduced denominator
+of its reciprocal sum, and let L(K) be the least common multiple of 1 through
+K (with L(0)=1). Every term of the block divides lcm(D,L(K)). Consequently
+
+```text
+c(c+1)…(c+K) divides K! × lcm(D,L(K)).
+```
+
+In particular c^(K+1) is at most the right-hand side. For an integer sum of
+two blocks, their reduced denominators agree. This gives an explicit upper
+bound for the later start from the earlier sum and the later length alone.
+After adjoining the small prime powers from both lengths, the least common
+multiples of the two blocks agree. These statements are kernel-checked in
+`LcmRecovery.lean` and `IntervalCancellation.lean`.
+
+The factor cancelled from the raw harmonic fraction is periodic in c for
+each fixed length K+1. One valid period is K! × L(K); this follows in
+`PeriodicCancellation.lean` from the divisibility bound and congruences
+for the raw product and numerator. For background on the product divided
+by the least common multiple of consecutive integers, see the work of
+[Farhi and Kane](https://arxiv.org/abs/0808.1507).
+
+For length two the denominator is c(c+1), and the square of the earlier
+numerator is 1 modulo that denominator. For length three the denominator
+is c(c+1)(c+2) divided by 2 if c is even and by 1 if c is odd.
+These special cases are proved in `UpperTwo.lean` and `UpperThree.lean`.
+For length four, the cancellation factor is 18 when c is 3 modulo 9,
+6 when c is 0 or 6 modulo 9, and 2 otherwise. Length five has an
+explicit 36-entry table. Both formulas hold for every positive start,
+as proved in `ShortPeriods.lean`.
+
 ## Reproduce the Lean results
 
 From the pinned Left to Solve formal-conjectures Lake project, run
