@@ -2,6 +2,28 @@
 
 A302987 asks about primes $p$ for which $p+3$ divides $3^p+3$. Its published table contains 19 terms through 57,788,780,406,631. The file `certified-primes.txt` gives 26,918 distinct additional examples, sorted by value. The separate `Supplement/certified-primes.txt` contains 1,024 smaller examples from 363 periods. Two values occur in both files, giving 27,940 distinct primes in total. The smallest across both files is 165,063,347,281,927. The smallest in the fixed-period file is 2,009,108,328,223,069,778,059,694,405,431. The largest has 226 digits. There can be other terms between the listed values. Finiteness remains open. [OEIS entry](https://oeis.org/A302987) and [published table](https://oeis.org/A302987/b302987.txt).
 
+## A further 5,935 distinct primes
+
+The three data files together contain **33,875 distinct verified primes** above
+the final value in the published OEIS table. The third file,
+`additional-periods.txt`, lists 5,935 examples disjoint from both earlier
+files, spread across 1,334 multiplicative orders. Each line gives the prime
+and the exact order of −9 modulo (p+3)/2. To recheck the primes, their
+defining divisibility, all the orders, and distinctness, run
+`python3 verify_additional.py` with python-flint installed.
+
+The additional search uses small prime factors with compatible orders
+and enumerates their products through a half-modulus of 10^35.
+It includes prime powers where the order stays the same. With
+SymPy and python-flint installed, the calculation can be reproduced with
+
+```sh
+c++ -O3 -std=c++17 sieve_orders.cpp -o sieve_orders
+./sieve_orders 12000000 350000 > orders.txt
+python3 generate_additional.py orders.txt > reproduced.txt
+cmp additional-periods.txt reproduced.txt
+```
+
 ## How to construct the examples
 
 Take the odd number $D=28665$. Find odd prime factors of $9^D+1$, form squarefree products $m$ of these factors, and retain the products with $m\equiv2\pmod D$. Put $p=2m-3$ and test whether it is prime. To enumerate products, split the primes into two lists and pair subset products with residues whose product is 2 modulo $D$.
