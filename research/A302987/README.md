@@ -1,6 +1,6 @@
-# 26,918 primes in OEIS A302987 beyond the published table
+# 27,940 primes in OEIS A302987 beyond the published table
 
-A302987 asks about primes $p$ for which $p+3$ divides $3^p+3$. Its published table contains 19 terms through 57,788,780,406,631. The file `certified-primes.txt` gives 26,918 distinct additional examples, sorted by value. The smallest in this file is 2,009,108,328,223,069,778,059,694,405,431. The largest has 226 digits. There can be other terms between the listed values. Finiteness remains open. [OEIS entry](https://oeis.org/A302987) and [published table](https://oeis.org/A302987/b302987.txt).
+A302987 asks about primes $p$ for which $p+3$ divides $3^p+3$. Its published table contains 19 terms through 57,788,780,406,631. The file `certified-primes.txt` gives 26,918 distinct additional examples, sorted by value. The separate `Supplement/certified-primes.txt` contains 1,024 smaller examples from 363 periods. Two values occur in both files, giving 27,940 distinct primes in total. The smallest across both files is 165,063,347,281,927. The smallest in the fixed-period file is 2,009,108,328,223,069,778,059,694,405,431. The largest has 226 digits. There can be other terms between the listed values. Finiteness remains open. [OEIS entry](https://oeis.org/A302987) and [published table](https://oeis.org/A302987/b302987.txt).
 
 ## How to construct the examples
 
@@ -22,8 +22,11 @@ The Lean files also prove the following results.
 
 - Every prime divisor of $(p+3)/2$ for $p>7$ is 1 or 5 modulo 24. Consequently $p$ is 7 or 47 modulo 48.
 - For odd $m\ge5$ satisfying $m\mid9^{m-2}+1$, the order of $-9$ modulo $m$ is either 1, 3, or a number divisible by at least two different primes. The first two cases have exactly $m=5,365$, respectively.
-- Every squarefree $m$ satisfying the same divisor condition has infinitely many larger squarefree multiples satisfying it. This follows by constructing a fresh prime divisor of $3^{4(m-2)}-1$ with order exactly $4(m-2)$. Primality of $2m-3$ is an additional condition.
+- Every squarefree $m$ satisfying the same divisor condition has infinitely many larger squarefree multiples satisfying it. This follows by constructing a fresh prime divisor of $3^{4(m-2)}-1$ with order exactly $4(m-2)$. The larger modulus has exact period $m-2$, so even mixed extension periods are unbounded before imposing the primality of $2m-3$.
 
 - For every cutoff $B$, only finitely many sequence primes have fewer than two distinct prime factors of $(p+3)/2$ above $B$. The proof gives an explicit upper bound for all those exceptions.
 
 Run `sh check.sh` from a Lean environment with Mathlib and the Left to Solve module `OMAStatements.S_oeis_a302987` available on the Lean path.
+
+
+The supplemental Lean proof constructs a finite set of 1,024 members of A302987 and proves its cardinality in the kernel. Run `sh Supplement/check.sh` from the same Lean environment. Every supplemental example has a recursive Lucas–Pratt certificate. The fixed-period generator was independently rerun and reproduced the entire 26,918-entry list exactly.

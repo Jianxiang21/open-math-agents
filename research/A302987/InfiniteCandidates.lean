@@ -1,13 +1,15 @@
 import Periods
 import PrimitiveDivisors
+import PrimePowerPeriods
 
 /-! Every good half modulus can be enlarged by a previously absent prime.
 Thus the original divisibility, even with a squarefree half modulus, has
 arbitrarily large solutions before imposing primality of 2m−3. -/
 namespace OrdowskiPrimes
 
-theorem extend_good {m : ℕ} (good : GoodHalf m) :
-    ∃ q : ℕ, q.Prime ∧ m<q ∧ GoodHalf (m*q) := by
+theorem extend_good_with_order {m : ℕ} (good : GoodHalf m) :
+    ∃ q : ℕ, q.Prime ∧ m<q ∧ GoodHalf (m*q) ∧
+      period (m*q) = m-2 ∧ q ≡ 1 [MOD m-2] := by
   obtain ⟨large,odd,md⟩ := good
   let e := 2*(m-2)
   let N := 2*e
@@ -57,8 +59,43 @@ theorem extend_good {m : ℕ} (good : GoodHalf m) :
     push_cast
     rw [h]
     simp
-  refine ⟨q,qp,mq,?_,odd.mul qo,co.mul_dvd_of_dvd_of_dvd (inherit m mper passm) (inherit q qper pneg)⟩
-  exact large.trans (Nat.le_mul_of_pos_right m qp.pos)
+  have grown : GoodHalf (m*q) := ⟨large.trans (Nat.le_mul_of_pos_right m qp.pos),odd.mul qo,
+    co.mul_dvd_of_dvd_of_dvd (inherit m mper passm) (inherit q qper pneg)⟩
+  have atq : q ∣ 9^(m-2)+1 := by
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    push_cast
+    have eq : (9:ZMod q)^(m-2)= -1 := by simpa only [e,pow_mul,show (3:ZMod q)^2=9 by norm_num] using pneg
+    rw [eq]
+    simp
+  have both := co.mul_dvd_of_dvd_of_dvd md atq
+  have od : Odd (m-2) := by rw [Nat.odd_iff] at odd ⊢; omega
+  have down : period (m*q) ∣ m-2 := by
+    apply orderOf_dvd_of_pow_eq_one
+    rw [od.neg_pow]
+    have z := (ZMod.natCast_eq_zero_iff _ _).mpr both
+    push_cast at z
+    linear_combination -z
+  obtain ⟨_,divD⟩ := good_fiber grown
+  have localD := (dvd_mul_left q m).trans divD
+  have z := (ZMod.natCast_eq_zero_iff _ _).mpr localD
+  push_cast at z
+  have val : (9:ZMod q)^(period (m*q))= -1 := by linear_combination z
+  have root : (3:ZMod q)^(4*period (m*q))=1 := by
+    rw [show 4*period (m*q)=(2*period (m*q))*2 by ring,pow_mul,pow_mul,
+      show (3:ZMod q)^2=9 by norm_num,val]
+    norm_num
+  have lifts := orderOf_dvd_of_pow_eq_one root
+  rw [oq] at lifts
+  rw [show N=4*(m-2) by dsimp [N,e]; ring] at lifts
+  have up : m-2 ∣ period (m*q) := Nat.dvd_of_mul_dvd_mul_left (by decide : 0 < 4) lifts
+  refine ⟨q,qp,mq,grown,Nat.dvd_antisymm down up,?_⟩
+  apply qmod.of_dvd
+  exact ⟨4,by dsimp [N,e]; ring⟩
+
+theorem extend_good {m : ℕ} (good : GoodHalf m) :
+    ∃ q : ℕ, q.Prime ∧ m<q ∧ GoodHalf (m*q) := by
+  obtain ⟨q,qp,gt,ok,_,_⟩ := extend_good_with_order good
+  exact ⟨q,qp,gt,ok⟩
 
 /-- There are infinitely many squarefree good half moduli, even restricting
 to multiples of any specified squarefree starting example. -/
@@ -80,5 +117,28 @@ theorem infinite_squarefree_extensions {m : ℕ} (good : GoodHalf m) (sq : Squar
     exact ⟨v*q,grow,(Nat.squarefree_mul co).mpr ⟨sv,qp.squarefree⟩,
       dv.trans (dvd_mul_right _ _),(show k+1 ≤ v by omega).trans_lt (lt_mul_of_one_lt_right vp qp.one_lt)⟩
 
+/-- The mixed extension indices are unbounded already on squarefree half
+moduli before the last primality condition in the reduction is imposed. -/
+theorem infinite_mixed_extension_indices :
+    Set.Infinite {D : ℕ | 1 < D ∧ Odd D ∧ ¬IsPrimePow D ∧
+      ∃ t q : ℕ, GoodHalf t ∧ Squarefree t ∧ q.Prime ∧ t<q ∧
+        t ≡ 2 [MOD D] ∧ q ≡ 1 [MOD D] ∧ t*q ∣ 9^D+1 ∧ period (t*q)=D} := by
+  apply Set.infinite_of_forall_exists_gt
+  intro B
+  have seed : GoodHalf 5 := by norm_num [GoodHalf]
+  have inf := infinite_squarefree_extensions seed Nat.prime_five.squarefree
+  obtain ⟨t,ht,gt⟩ := inf.exists_gt (max (B+2) 366)
+  obtain ⟨tgood,tsq,_⟩ := ht
+  obtain ⟨q,qp,tq,grown,per,qr⟩ := extend_good_with_order tgood
+  have ⟨odd,div⟩ := good_fiber grown
+  rw [per] at odd div
+  have mixed : ¬IsPrimePow (t-2) := by
+    intro pure
+    obtain h | h := classify_pure_period grown (Or.inr (per ▸ pure))
+    all_goals have := Nat.le_mul_of_pos_right t qp.pos; omega
+  have tcong : t ≡ 2 [MOD t-2] := ((Nat.modEq_iff_dvd' (by omega : 2 ≤ t)).mpr (dvd_refl _)).symm
+  exact ⟨t-2,⟨by omega,odd,mixed,t,q,tgood,tsq,qp,tq,tcong,qr,div,per⟩,by omega⟩
+
 end OrdowskiPrimes
 #print axioms OrdowskiPrimes.infinite_squarefree_extensions
+#print axioms OrdowskiPrimes.infinite_mixed_extension_indices
