@@ -9,9 +9,10 @@ to the complementary slice. A single exceptional pair (or fewer vertices at
 the boundary) supplies an explicit normalized two-class optimizer there.
 
 The first step asks for a quartic inequality in the single-edge region.
-The second isolates finite cases with orbit Gram certificates. The last
-step is the central range. In both latter steps the upper bound only needs
-to be proved on the smaller slice. Attainment requires two explicit witnesses.
+The second isolates finite cases with a distinguished triple. The last two
+steps require a bound only at normalized stationary scores on the smaller
+slice. The variational reduction below handles arbitrary real weights,
+including a possible kernel of the score map.
 -/
 
 open Finset
@@ -149,6 +150,130 @@ lemma avoid_optimum {v k t : ℕ} (hk : 2 ≤ k) (ht : t ≤ 2) (hv : k+t ≤ v)
   apply le_of_eq
   field_simp
 
+/-- A homogeneous quartic bound on a linear score space only needs to be
+checked on its unit stationary vectors. Compactness is taken in score space,
+so no injectivity assumption on the original weights is required. -/
+lemma stationary_bound {ι : Type} [Fintype ι] (S : Submodule ℝ (ι → ℝ)) (c : ℝ)
+    (test : ∀ y ∈ S, (∑ i, y i ^ 2) = 1 →
+      (∀ z ∈ S, (∑ i, y i ^ 3 * z i) = (∑ i, y i ^ 4) * ∑ i, y i * z i) →
+      (∑ i, y i ^ 4) ≤ c) :
+    ∀ y ∈ S, (∑ i, y i ^ 4) ≤ c * (∑ i, y i ^ 2) ^ 2 := by
+  classical
+  let A := fun y : ι → ℝ => ∑ i, y i ^ 2
+  let B := fun y : ι → ℝ => ∑ i, y i ^ 4
+  let K := Set.Icc (fun _ : ι => (-1:ℝ)) (fun _ => (1:ℝ)) ∩
+    ((S : Set (ι → ℝ)) ∩ {y | A y = 1})
+  have comp : IsCompact K :=
+    isCompact_Icc.inter_right (S.closed_of_finiteDimensional.inter
+      (isClosed_eq (by unfold A; fun_prop) continuous_const))
+  have zero (y : ι → ℝ) (h : A y = 0) : B y = 0 := by
+    have hi := (sum_eq_zero_iff_of_nonneg (f := fun i => y i ^ 2)
+      (fun _ _ => sq_nonneg _)).mp h
+    exact sum_eq_zero fun i hmem => by rw [show 4 = 2 * 2 by decide, pow_mul, hi i hmem]; norm_num
+  have scale (y : ι → ℝ) (hy : y ∈ S) (ha : 0 < A y) :
+      ∃ z ∈ K, B y = B z * A y ^ 2 := by
+    let a := (Real.sqrt (A y))⁻¹
+    let z := a • y
+    have az : a ^ 2 * A y = 1 := by
+      unfold a
+      rw [inv_pow, Real.sq_sqrt ha.le, inv_mul_cancel₀ ha.ne']
+    have hz : A z = 1 := by
+      change (∑ i, (a * y i) ^ 2) = 1
+      simp_rw [mul_pow, ← mul_sum]
+      exact az
+    have bd (i : ι) : z i ^ 2 ≤ 1 := by
+      rw [← hz]
+      exact single_le_sum (f := fun j => z j ^ 2) (fun j _ => sq_nonneg _) (mem_univ i)
+    refine ⟨z, ⟨⟨fun i => ?_, fun i => ?_⟩, S.smul_mem a hy, hz⟩, ?_⟩
+    · change -1 ≤ z i
+      nlinarith [bd i]
+    · change z i ≤ 1
+      nlinarith [bd i]
+    · have hb : B z = a ^ 4 * B y := by
+        change (∑ i, (a * y i) ^ 4) = _
+        simp_rw [mul_pow, ← mul_sum]
+        rfl
+      rw [hb]
+      calc
+        B y = B y * (a ^ 2 * A y) ^ 2 := by rw [az]; ring
+        _ = _ := by ring
+  intro w hw
+  change B w ≤ c * A w ^ 2
+  have pos (u : ι → ℝ) : 0 ≤ A u := sum_nonneg fun _ _ => sq_nonneg _
+  rcases (pos w).eq_or_lt with hw0|hwp
+  · rw [zero w hw0.symm, ← hw0]; simp
+  obtain ⟨z, hz, hzw⟩ := scale w hw hwp
+  obtain ⟨y, hy, top⟩ := comp.exists_isMaxOn ⟨z,hz⟩
+    (show ContinuousOn B K from (show Continuous B by unfold B; fun_prop).continuousOn)
+  have unit : A y = 1 := hy.2.2
+  have upper (u : ι → ℝ) (hu : u ∈ S) : B u ≤ B y * A u ^ 2 := by
+    rcases (pos u).eq_or_lt with hu0|hup
+    · rw [zero u hu0.symm, ← hu0]; simp
+    obtain ⟨v,hv,he⟩ := scale u hu hup
+    rw [he]
+    exact mul_le_mul_of_nonneg_right (top hv) (sq_nonneg _)
+  have critical (u : ι → ℝ) (hu : u ∈ S) :
+      (∑ i, y i ^ 3 * u i) = B y * ∑ i, y i * u i := by
+    let f := fun t : ℝ => y + t • u
+    have hmax : IsLocalMax (fun t => B (f t) - B y * A (f t) ^ 2) 0 := by
+      apply Filter.Eventually.of_forall
+      intro t
+      have hf : f 0 = y := by simp [f]
+      change B (f t) - B y * A (f t) ^ 2 ≤ B (f 0) - B y * A (f 0) ^ 2
+      rw [hf,unit,one_pow,mul_one,sub_self]
+      exact sub_nonpos.mpr (upper _ (S.add_mem hy.2.1 (S.smul_mem t hu)))
+    have dl (i : ι) : HasDerivAt (fun t => f t i) (u i) 0 := by
+      simpa [f] using (((hasDerivAt_id' (0:ℝ)).mul_const (u i)).const_add (y i))
+    have da : HasDerivAt (fun t => A (f t)) (2 * ∑ i, y i * u i) 0 := by
+      simpa [A, f, mul_sum, mul_assoc] using
+        (HasDerivAt.fun_sum (u := univ) (fun i _ => (dl i).fun_pow 2))
+    have db : HasDerivAt (fun t => B (f t)) (4 * ∑ i, y i ^ 3 * u i) 0 := by
+      simpa [B, f, mul_sum, mul_assoc] using
+        (HasDerivAt.fun_sum (u := univ) (fun i _ => (dl i).fun_pow 4))
+    have eq := hmax.hasDerivAt_eq_zero (db.sub ((da.fun_pow 2).const_mul (B y)))
+    have hf : f 0 = y := by simp [f]
+    rw [hf,unit] at eq
+    norm_num at eq
+    linarith
+  exact (upper w hw).trans (mul_le_mul_of_nonneg_right
+    (test y hy.2.1 unit critical) (sq_nonneg _))
+
+/-- Specialization of the stationary test to the image of the pair-score map. -/
+lemma admissible_of_stationary {v r : ℕ} {c : ℝ}
+    (test : ∀ w : Finset (Fin v) → ℝ, moment r 2 w = 1 →
+      (∀ u : Finset (Fin v) → ℝ,
+        (∑ t ∈ (univ : Finset (Fin v)).powersetCard r,
+          (∑ e ∈ t.powersetCard 2, w e)^3 * ∑ e ∈ t.powersetCard 2, u e) =
+        moment r 4 w * ∑ t ∈ (univ : Finset (Fin v)).powersetCard r,
+          (∑ e ∈ t.powersetCard 2, w e) * ∑ e ∈ t.powersetCard 2, u e) →
+      moment r 4 w ≤ c) : c ∈ admissible v r := by
+  classical
+  let blocks := (univ : Finset (Fin v)).powersetCard r
+  let L : (Finset (Fin v) → ℝ) →ₗ[ℝ] (↥blocks → ℝ) :=
+    { toFun := fun w t => ∑ e ∈ t.val.powersetCard 2, w e
+      map_add' := by intro x y; ext t; simp [sum_add_distrib]
+      map_smul' := by intro a x; ext t; simp [mul_sum] }
+  have mom (p : ℕ) (w : Finset (Fin v) → ℝ) :
+      (∑ i, L w i ^ p) = moment r p w :=
+    sum_coe_sort blocks (fun t => (∑ e ∈ t.powersetCard 2, w e) ^ p)
+  have bound := stationary_bound L.range c
+  have check : ∀ y ∈ L.range, (∑ i, y i ^ 2) = 1 →
+      (∀ z ∈ L.range, (∑ i, y i ^ 3 * z i) = (∑ i, y i ^ 4) * ∑ i, y i * z i) →
+      (∑ i, y i ^ 4) ≤ c := by
+    intro y hy unit eq
+    obtain ⟨w,rfl⟩ := LinearMap.mem_range.mp hy
+    rw [mom] at unit ⊢
+    apply test w unit
+    intro u
+    have huv := eq (L u) (LinearMap.mem_range.mpr ⟨u,rfl⟩)
+    rw [mom] at huv
+    rw [← sum_coe_sort blocks (fun t => (∑ e ∈ t.powersetCard 2, w e)^3 *
+      ∑ e ∈ t.powersetCard 2, u e), ← sum_coe_sort blocks (fun t =>
+      (∑ e ∈ t.powersetCard 2, w e) * ∑ e ∈ t.powersetCard 2, u e)]
+    exact huv
+  intro w
+  simpa only [mom] using bound check (L w) (LinearMap.mem_range.mpr ⟨w,rfl⟩)
+
 /-- The uniform single-edge inequality. The cutoff is quadratic in the slice size. -/
 def H1 : Prop := ∀ v r : ℕ, 3 ≤ r → 2*r ≤ v →
     ((r = 3 ∧ 13 ≤ v) ∨ (4 ≤ r ∧ 2*r^2+1 ≤ v+3*r)) →
@@ -164,16 +289,37 @@ def H2 : Prop := ∀ v r : ℕ, 3 ≤ r → 2*r ≤ v →
       (A.card = 3 ∨ A.card = v-3) ∧ 0 < moment j 2 (twoClass A a b) ∧
       c * moment j 2 (twoClass A a b)^2 ≤ moment j 4 (twoClass A a b)
 
-/-- The unresolved central slices. There are only finitely many v for each r. -/
+/-- Stationary cases covered by the accompanying mathematical arguments. -/
 def H3 : Prop := ∀ v r : ℕ, 4 ≤ r → 2*r ≤ v → v+3*r < 2*r^2+1 →
     (r = 4 → v ≤ 12) → (r = 5 → v < 19 ∨ 20 < v) →
-    ∃ c : ℝ, c ∈ admissible v r ∧
+    (r ≤ 10 ∨ 25*v ≥ 94*(r-2) ∨ v ≤ 2*r+1) →
+    ∃ c : ℝ, (∀ w : Finset (Fin v) → ℝ, moment r 2 w = 1 →
+      (∀ u : Finset (Fin v) → ℝ,
+        (∑ t ∈ (univ : Finset (Fin v)).powersetCard r,
+          (∑ e ∈ t.powersetCard 2, w e)^3 * ∑ e ∈ t.powersetCard 2, u e) =
+        moment r 4 w * ∑ t ∈ (univ : Finset (Fin v)).powersetCard r,
+          (∑ e ∈ t.powersetCard 2, w e) * ∑ e ∈ t.powersetCard 2, u e) →
+      moment r 4 w ≤ c) ∧
     ∀ j ∈ ({r,v-r} : Finset ℕ), ∃ (A : Finset (Fin v)) (a b : ℝ),
       0 < moment j 2 (twoClass A a b) ∧
       c * moment j 2 (twoClass A a b)^2 ≤ moment j 4 (twoClass A a b)
 
-theorem main : H1 → H2 → H3 → OMA.R_mo_506044_R2.H1 := by
-  intro tail finite middle v k hk hv _
+/-- The remaining intermediate range, excluding the two middle slices. -/
+def H4 : Prop := ∀ v r : ℕ, 11 ≤ r → 2*r+2 ≤ v →
+    25*v < 94*(r-2) →
+    ∃ c : ℝ, (∀ w : Finset (Fin v) → ℝ, moment r 2 w = 1 →
+      (∀ u : Finset (Fin v) → ℝ,
+        (∑ t ∈ (univ : Finset (Fin v)).powersetCard r,
+          (∑ e ∈ t.powersetCard 2, w e)^3 * ∑ e ∈ t.powersetCard 2, u e) =
+        moment r 4 w * ∑ t ∈ (univ : Finset (Fin v)).powersetCard r,
+          (∑ e ∈ t.powersetCard 2, w e) * ∑ e ∈ t.powersetCard 2, u e) →
+      moment r 4 w ≤ c) ∧
+    ∀ j ∈ ({r,v-r} : Finset ℕ), ∃ (A : Finset (Fin v)) (a b : ℝ),
+      0 < moment j 2 (twoClass A a b) ∧
+      c * moment j 2 (twoClass A a b)^2 ≤ moment j 4 (twoClass A a b)
+
+theorem main : H1 → H2 → H3 → H4 → OMA.R_mo_506044_R2.H1 := by
+  intro tail finite certified middle v k hk hv _
   by_cases edge : v-k ≤ 2
   · apply avoid_optimum hk edge (by omega)
     rw [Nat.sub_sub_self hv, Nat.choose_self, Nat.cast_one, div_one]
@@ -222,8 +368,12 @@ theorem main : H1 → H2 → H3 → OMA.R_mo_506044_R2.H1 := by
     intro h
     have : 2*r^2+1 = 33 := by rw [h]; decide
     omega
-  obtain ⟨c,hc,witness⟩ := middle v r (by omega) half (by omega) r4 (by omega)
+  by_cases done : r ≤ 10 ∨ 25*v ≥ 94*(r-2) ∨ v ≤ 2*r+1
+  · obtain ⟨c,hs,witness⟩ := certified v r (by omega) half (by omega) r4 (by omega) done
+    obtain ⟨A,a,b,hp,he⟩ := witness k kk
+    exact ⟨A,a,b,hp,achieve (transfer c (admissible_of_stationary hs)) hp he⟩
+  obtain ⟨c,hs,witness⟩ := middle v r (by omega) (by omega) (by omega)
   obtain ⟨A,a,b,hp,he⟩ := witness k kk
-  exact ⟨A,a,b,hp,achieve (transfer c hc) hp he⟩
+  exact ⟨A,a,b,hp,achieve (transfer c (admissible_of_stationary hs)) hp he⟩
 
 end OMA.R_mo_506044_R2_H1_R1
